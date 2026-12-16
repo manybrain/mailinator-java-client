@@ -115,7 +115,7 @@ Most of the tests require env variables with valid values. Visit tests source co
 
 * `MAILINATOR_TEST_API_TOKEN` - API tokens for authentication; basic requirement across many tests;see also https://manybrain.github.io/m8rdocs/#api-authentication
 * `MAILINATOR_TEST_DOMAIN_PRIVATE` - private domain; visit https://www.mailinator.com/
-* `MAILINATOR_TEST_INBOX` - some already existing inbox within the private domain
+* `MAILINATOR_TEST_INBOX_TEST` - some already existing inbox within the private domain
 * `MAILINATOR_TEST_PHONE_NUMBER` - associated phone number within the private domain; see also https://manybrain.github.io/m8rdocs/#fetch-an-sms-messages
 * `MAILINATOR_TEST_MESSAGE_WITH_ATTACHMENT_ID` - existing message id within inbox (see above) within private domain (see above); see also https://manybrain.github.io/m8rdocs/#fetch-message
 * `MAILINATOR_TEST_ATTACHMENT_ID` - existing message id within inbox (see above) within private domain (see above); see also https://manybrain.github.io/m8rdocs/#fetch-message
@@ -126,6 +126,38 @@ Most of the tests require env variables with valid values. Visit tests source co
 * `MAILINATOR_TEST_AUTH_ID` - authenticator id
 * `MAILINATOR_TEST_WEBHOOK_INBOX` - inbox for webhook
 * `MAILINATOR_TEST_WEBHOOK_CUSTOMSERVICE` - custom service for webhook
+
+##### Live streaming smoke test
+
+Create a local `.env` from `.env.example` if you do not already have one. Fill in
+`MAILINATOR_TEST_API_TOKEN` and `MAILINATOR_TEST_DOMAIN_PRIVATE`, choose a dedicated
+test inbox with `MAILINATOR_TEST_INBOX_TEST`, and set
+`MAILINATOR_TEST_ENABLE_STREAM=1`. Keep values quoted as shown in the template.
+`.env` is ignored by Git; `.env.example` contains no credentials.
+
+Maven does not read `.env` automatically. From the checkout containing your `.env`,
+load it into the shell and run one streaming test at a time:
+
+```sh
+set -a
+. ./.env
+set +a
+
+mvn -Dtest=GetStreamDomainMessagesRequestTest -Dsurefire.timeout=120 test
+mvn -Dtest=GetStreamInboxMessagesRequestTest -Dsurefire.timeout=120 test
+```
+
+While each command is waiting, send a new, non-sensitive email to
+`MAILINATOR_TEST_INBOX_TEST@MAILINATOR_TEST_DOMAIN_PRIVATE`, substituting your
+configured values. Streaming waits for new arrivals; old inbox messages do not
+trigger it. Send a fresh message for each test. The domain test accepts a message
+in any inbox of the configured domain; the inbox test watches only the named inbox.
+
+Each command should pass promptly after delivery. `surefire.timeout=120` bounds
+the forked test JVM so pings cannot keep the smoke test running indefinitely.
+HTTP 500 responses are failures to investigate, not successful or skipped checks.
+These two live tests check first-message return; the offline `StreamMessages*Test`
+suite covers multiple-message callbacks, cancellation, and response cleanup.
 
 #### Release and deploy to maven central
 

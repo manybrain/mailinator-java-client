@@ -9,3 +9,8 @@ target
 *.ipr
 *.iws
 .toDelete
+
+# Local integration-test credentials
+.env
+.env.*
+!.env.example
