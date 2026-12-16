@@ -45,12 +45,17 @@ public class JerseyClient
         requestContext.getHeaders().add("User-Agent", USER_AGENT);
     };
 
-    public static final Client CLIENT = ClientBuilder.newClient()
-                                                     .property(ClientProperties.READ_TIMEOUT, (int) TimeUnit.SECONDS.toMillis(125))
-                                                     .register(new LoggingFeature(Logger.getLogger(
-                                                             JerseyClient.class.getPackage().getName()),
-                                                                                  Level.SEVERE,
-                                                                                  null,
-                                                                                  null))
-                                                     .register(USER_AGENT_FILTER);
+    public static final Client CLIENT = createClient(null);
+
+    // Payload logging reads ahead before returning a response, which stalls open streams.
+    public static final Client STREAM_CLIENT = createClient(LoggingFeature.Verbosity.HEADERS_ONLY);
+
+    private static Client createClient(LoggingFeature.Verbosity verbosity)
+    {
+        return ClientBuilder.newClient()
+                .property(ClientProperties.READ_TIMEOUT, (int) TimeUnit.SECONDS.toMillis(125))
+                .register(new LoggingFeature(Logger.getLogger(JerseyClient.class.getPackage().getName()),
+                        Level.SEVERE, verbosity, null))
+                .register(USER_AGENT_FILTER);
+    }
 }

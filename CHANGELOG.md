@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Streaming requests read each message as it arrives and close the response after the first message, instead of waiting for the server to end the stream.
+- Streaming requests use headers-only logging to prevent Jersey's payload logger from buffering an open response.
+
+### Added
+
+- Builders for both streaming requests expose `full`, `limit`, `throttleInterval`, and `delete` query parameters.
+- `stream(apiToken, onMessage)` delivers multiple messages on one connection; returning `false` from the callback stops delivery and closes the response.
+- Offline regression tests cover both stream routes, response cleanup, optional parameters, and error handling.
+
+### Changed
+
+- Streaming `execute()` throws `NoSuchElementException` when the server closes without a message, instead of returning `null`.
+
+---
+
 ## [2.5.1] - 2026-03-23
 
 ### Fixed
