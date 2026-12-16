@@ -61,6 +61,50 @@ Message message = mailinatorClient.request(new GetMessageRequest(
                                                                 "test-1574418771-2639"));
 ```
 
+#### Streaming messages
+
+The existing constructors fetch the next message and close the connection as soon as
+it arrives, even if the server keeps its response open:
+
+```java
+Inbox next = mailinatorClient.request(
+        new GetStreamInboxMessagesRequest("yourDomainNameHere", "test"));
+```
+
+Both stream requests also provide builders with optional `full` (`Boolean`),
+`limit` (`Integer`), `throttleInterval` (`String`), and `delete` (`String`) parameters.
+Unset options are omitted. The API accepts limits from 1 to 99; `full=true` forces
+a limit of 1. Throttling and deletion delays use duration strings such as `"1s"`
+and `"5m"`. See the [domain stream API](https://www.mailinator.com/documentation/docs/api/stream-domain-messages/)
+and [inbox stream API](https://www.mailinator.com/documentation/docs/api/stream-inbox-messages/).
+
+To receive several messages on one connection, call `stream` with a callback:
+
+```java
+GetStreamDomainMessagesRequest request = GetStreamDomainMessagesRequest.builder()
+        .domain("yourDomainNameHere")
+        .limit(2)
+        .throttleInterval("1s")
+        .build();
+
+request.stream(System.getenv("MAILINATOR_API_TOKEN"), message -> {
+    System.out.println(message.getId());
+    return true; // Return false to stop after this message.
+});
+```
+
+`stream` runs synchronously until the server closes the response or the callback
+returns `false`. It skips pings and blank lines and delivers every message,
+including messages grouped in an inbox payload. The connection closes on completion
+or error; HTTP, parsing, and callback failures propagate to the caller.
+
+The callback only runs when a message arrives. Returning `false` does not provide
+a deadline while waiting for the first message. The client's 125-second idle read
+timeout resets when data arrives, so periodic pings can keep a waiting call open.
+
+If the server closes without a message, `execute` throws `NoSuchElementException`;
+`stream` completes normally without invoking the callback.
+
 #### Build tests
 
 By default, most of the tests are skipped. 
